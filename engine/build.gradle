@@ -1,0 +1,31 @@
+// Pure-Java chess engine, gameplay controller and theme data. No Android dependency,
+// so everything here is unit-testable on any JVM (run: ./gradlew :engine:chessTests).
+plugins {
+    id 'java-library'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8        // keeps the classes dexable for minSdk 21
+    options.encoding = 'UTF-8' // Persian string literals
+}
+
+sourceSets {
+    test {
+        java.srcDirs = ['src/test/java']
+    }
+}
+
+// The tests are plain main() classes (no external test library needed); they exit non-zero on failure.
+['engine.EngineTests': 'engineTests', 'core.CoreTests': 'coreTests'].each { cls, taskName ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = "com.royalchess.${cls}"
+        jvmArgs '-Dfile.encoding=UTF-8'
+    }
+}
+tasks.register('chessTests') {
+    group = 'verification'
+    dependsOn 'engineTests', 'coreTests'
+}
+tasks.named('check') { dependsOn 'chessTests' }
