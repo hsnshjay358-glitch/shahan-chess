@@ -2,6 +2,8 @@
 # NOTE: written without being able to run it; if a step fails, check the log and the guide in docs/.
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write   # lets the last step publish the test APK as a GitHub Release
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,3 +38,22 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+      - name: Inspect the built APKs (package, SDK levels, permissions, signature)
+        run: |
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            echo "== $f"; ls -la "$f"
+            "$AAPT2" dump badging "$f" | grep -E "^package|sdkVersion|targetSdk|uses-permission|application-label:|launchable|native-code|supports-screens" || true
+            "$APKSIGNER" verify --print-certs "$f" 2>&1 | head -3 || true
+          done
+      - name: Publish the installable test APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk shahan-chess-v1.0.0-test.apk
+          gh release delete test-latest --yes --cleanup-tag || true
+          gh release create test-latest shahan-chess-v1.0.0-test.apk \
+            --title "Shahan Chess 1.0.0 (installable test APK)" \
+            --notes "Debug-signed test build for installing on a phone. Not for publishing on Myket." \
+            --prerelease
