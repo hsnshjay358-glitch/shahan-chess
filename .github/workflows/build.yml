@@ -57,3 +57,38 @@ jobs:
             --title "Shahan Chess 1.0.0 (installable test APK)" \
             --notes "Debug-signed test build for installing on a phone. Not for publishing on Myket." \
             --prerelease
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shahan-chess-installable-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash tools/smoke.sh apk/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-out
+          path: smoke-out
+      - name: Publish smoke results (screenshots, log) as a GitHub Release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete smoke-latest --yes --cleanup-tag || true
+          gh release create smoke-latest smoke-out/* --title "Emulator smoke test" --notes "Screenshots and log from the emulator run" --prerelease

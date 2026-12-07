@@ -192,6 +192,7 @@ public final class GameActivity extends Activity implements GameController.Liste
         FrameLayout holder = new FrameLayout(this);
         board = new BoardView(this, theme);
         board.setListener(this);
+        board.setContentDescription("صفحهٔ شطرنج");
         board.setFlipped(ctl.playerColor() == Chess.BLACK);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
