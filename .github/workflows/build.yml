@@ -9,7 +9,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses (the runner already ships the SDK)
+        run: yes | sdkmanager --licenses > /dev/null || true
       - name: Rule and AI tests
         run: ./gradlew :engine:chessTests
       - name: Restore signing key (optional, needs repository secrets)
