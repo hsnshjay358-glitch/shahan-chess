@@ -1,0 +1,5 @@
+// Top-level build file. Plugin versions are pinned here for reproducible builds.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+    id 'java-library' apply false
+}
